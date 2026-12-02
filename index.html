@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DDF Co-Funder Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a graphics-desk network chart, quiet and exact
+   IDEA a funder map: DDF at the hub, each program a cluster of the funders who pooled money with it
+   PICTURE spring-layout graph; DDF spokes weighted by program size, faint ties between co-funders, plain ground with no cluster shading, dots sized by endowment
+   COLOUR white ground, black ink, six program hues, DDF in vermilion
+   TYPE Sofia Sans Condensed 800 + Instrument Sans
+   LAYOUT title, then one row of filters and legend, graph full width beneath */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#141414,#f2ede9);--muted:light-dark(#5c5c5c,#a9a19b);--line:light-dark(#d9d9d9,#3a322e);--ddf:light-dark(#e8401a,#ff6a45);--p0:light-dark(#be185d,#f472b6);--p1:light-dark(#0f766e,#2dd4bf);--p2:light-dark(#a16207,#facc15);--p3:light-dark(#15803d,#4ade80);--p4:light-dark(#1d4ed8,#7aa2ff);--p5:light-dark(#7e22ce,#c084fc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Instrument Sans",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,3.5vw,48px) 16px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1340px;margin:0 auto}
+h1{font:800 clamp(32px,4.4vw,50px)/1.05 "Sofia Sans Condensed",sans-serif;letter-spacing:-.02em;margin:0;text-align:center}
+.bar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin:20px 0 8px;font-size:14px}
+.ctl{display:inline-flex;align-items:center;gap:8px}
+.ctl select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 30px 6px 10px;min-height:40px}
+.ctl span{color:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted)}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:-1px}
+.legend .ring{background:none!important;border:1.5px solid var(--muted)}
+.toggle{display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:14px}
+.toggle input{width:18px;height:18px;accent-color:var(--ddf)}
+.count{color:var(--muted)}
+.ctrls{margin:18px 0 14px;border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;gap:12px;background:light-dark(#f4f4f4,#1d1714)}
+.ctrls select,.ctrls .play,.ctrls .all{background:var(--bg)}
+.crow{display:flex;flex-wrap:wrap;align-items:center;gap:10px 20px}
+.keys{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:13px;color:var(--muted);flex:1 1 380px}
+.keys span{display:inline-flex;align-items:center;gap:6px}
+.gp select{width:min(250px,60vw);text-overflow:ellipsis}
+.tl{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:12px}
+.track{display:flex;align-items:center;gap:10px;flex:1 1 260px}
+.track input{flex:1;accent-color:var(--ddf);height:28px}
+.tlend{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.play{width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font-size:15px;cursor:pointer;flex:none}
+.play:hover{background:color-mix(in srgb,var(--ink) 8%,var(--bg))}
+.yr{font:800 28px/1 "Sofia Sans Condensed",sans-serif;min-width:4.6em;font-variant-numeric:tabular-nums;flex:none}
+.all{font:inherit;font-size:14px;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;min-height:36px;color:var(--ink);cursor:pointer;flex:none}
+.all[aria-pressed=true]{border-color:var(--ink)}
+.tl[aria-disabled=true]{opacity:.4;pointer-events:none}
+:root{--edge:light-dark(#bdbdbd,#5a514c)}
+.fig{position:relative;height:clamp(520px,70vh,720px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-size:13px;fill:var(--ink)}
+.cnt{background:none;border:0;padding:2px 0;font:inherit;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:28px}
+.cnt:hover{color:var(--ddf)}
+.back{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 12px;font:inherit;font-size:13px;cursor:pointer;margin:0 0 10px;min-height:32px}
+.panel .rows li{padding:0}
+.row{display:flex;gap:8px;align-items:baseline;width:100%;text-align:left;background:none;border:0;padding:9px 4px;font:inherit;color:var(--ink);cursor:pointer;border-radius:6px}
+.row:hover{background:color-mix(in srgb,var(--ink) 6%,var(--bg))}
+.row .nm{flex:1;min-width:0}
+.row .n{font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.row .sub{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+.panel input[type=search]{width:100%;font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);margin:2px 0 6px}
+.panel .lede{color:var(--muted);margin:0 0 10px}
+.tools{position:absolute;top:12px;right:12px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;z-index:2;max-width:calc(100% - 24px);transition:right .2s}
+@media(min-width:701px){.fig:has(.panel:not([hidden])) .tools{right:352px}}
+.listctl{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.lbtn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;cursor:pointer;box-shadow:0 1px 3px rgb(0 0 0/.06)}
+.lbtn b{font-variant-numeric:tabular-nums;font-weight:600;background:color-mix(in srgb,var(--ink) 8%,var(--bg));border-radius:999px;padding:1px 8px;font-size:13px}
+.lbtn:hover,.lbtn[aria-pressed=true]{border-color:var(--ink)}
+.band.lg{padding-block:18px 0;display:grid;gap:12px;font-size:13px}
+.lgrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px}
+.lgrow+.lgrow{padding-top:10px;border-top:1px solid var(--line)}
+.sep{width:1px;align-self:stretch;min-height:20px;background:var(--line)}
+.lgi{display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
+.lgi svg{flex:none;overflow:visible}
+@media(max-width:600px){.sep{flex-basis:100%;height:0;min-height:0;background:none}}
+.zoomctl{display:flex;flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:hidden;box-shadow:0 1px 3px rgb(0 0 0/.06)}
+.zoomctl button+button{border-top:1px solid var(--line)!important}
+.zoomctl button{width:56px;height:40px;padding:0;border:0;border-radius:0;background:var(--bg);color:var(--ink);font:inherit;font-size:18px;line-height:1;cursor:pointer}
+.zoomctl button.rs{font-size:13px}
+.zoomctl button:hover{background:color-mix(in srgb,var(--ink) 7%,var(--bg))}
+.empty{position:absolute;inset:0 0 auto;padding:20px 16px;text-align:center;color:var(--muted);pointer-events:none}
+.tip{position:absolute;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.45;width:290px;box-shadow:0 4px 14px rgb(0 0 0/.12);z-index:3}
+.th{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.tip b{font-size:15px;line-height:1.25;font-weight:600}
+.meta{color:var(--muted);margin-top:3px;padding-bottom:9px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.tip ul{margin-top:8px!important}
+.tip li{padding:2px 0!important}
+.m{color:var(--muted)}
+.tip ul,.panel ul{list-style:none;margin:6px 0 0;padding:0}
+.tip li{display:flex;gap:7px;align-items:baseline;padding:1px 0}
+.dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block;transform:translateY(-1px)}
+.more{flex:none;margin:0;padding:0;border:0;background:none;color:var(--ddf);font:inherit;font-size:12px;font-weight:600;cursor:pointer;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;min-height:24px}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(340px,100%);background:var(--bg);border-left:1px solid var(--line);padding:18px 18px 24px;overflow:auto;box-shadow:-6px 0 18px rgb(0 0 0/.06);z-index:4;font-size:14px}
+.panel h2{font:800 28px/1.05 "Sofia Sans Condensed",sans-serif;letter-spacing:-.01em;margin:0 36px 10px 0}
+.panel .x{position:absolute;top:10px;right:10px;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--bg);color:var(--ink);font-size:18px;cursor:pointer}
+.panel dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0 0 16px}
+.panel dt{color:var(--muted)}
+.panel dd{margin:0;overflow-wrap:anywhere}
+.panel a{color:var(--ink)}
+.panel h3{font-size:14px;font-weight:600;margin:0 0 4px;padding-top:12px;border-top:1px solid var(--line)}
+.panel li{padding:10px 0;border-bottom:1px solid var(--line)}
+.panel li .t{display:flex;gap:8px;align-items:baseline;font-weight:600}
+.panel li .k{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:2px 8px;margin:4px 0 0 17px;font-size:13px}
+@media(max-width:600px){.panel{top:auto;height:62%;width:100%;border-left:0;border-top:1px solid var(--line)}}
+.band.about{padding-block:14px 32px}
+.abtn{display:inline-flex;align-items:center;gap:8px;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 14px;min-height:36px;color:var(--ink);font:inherit;font-size:14px;cursor:pointer}
+.abtn:hover{border-color:var(--ink)}
+.arr{display:inline-block;transition:transform .2s}
+.abtn[aria-expanded=true] .arr{transform:rotate(90deg)}
+#aboutTxt{margin:12px 0 0;max-width:75ch;font-size:14px;color:var(--muted)}
+@media(max-width:720px){.toggle{margin-left:0}}
+</style>
+<style>[hidden]{display:none!important}</style>
+</head>
+<body>
+
+<div class="band">
+  <h1>DDF Funders Network</h1>
+  <div class="ctrls">
+    <div class="crow">
+      <div class="keys" id="keys" aria-label="Program colours"></div>
+      <label class="ctl gp"><span>Grant Program</span><select id="prog"></select></label>
+      <label class="toggle"><input type="checkbox" id="co" checked> Co-funder links</label>
+    </div>
+    <div class="tl" id="tl">
+      <button type="button" class="play" id="play" aria-label="Play timeline">▶</button>
+      <output class="yr" id="yrOut">All years</output>
+      <div class="track"><span class="tlend">2008</span><input type="range" id="year" min="2008" max="2026" step="1" value="2026" aria-label="Year"><span class="tlend">2026</span></div>
+      <button type="button" class="all" id="allYrs" aria-pressed="true">All years</button>
+    </div>
+  </div>
+</div>
+<div class="fig" id="fig"><svg id="svg" role="img" aria-label="Network of funders that pooled money with the Doris Duke Foundation"></svg><div class="empty" id="empty" hidden>No shared programs match these filters.</div><div class="tools"><div class="listctl" id="count"></div><div class="zoomctl" role="group" aria-label="Zoom"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button><button type="button" class="rs" id="zreset">Reset</button></div></div><div class="tip" id="tip" hidden></div><aside class="panel" id="panel" hidden aria-live="polite"></aside></div>
+<div class="band lg" id="lg" aria-label="Legend"></div>
+<div class="band about">
+  <button type="button" class="abtn" id="abtn" aria-expanded="false" aria-controls="aboutTxt"><span class="arr" aria-hidden="true">&#9656;</span> About this data</button>
+  <p id="aboutTxt" hidden>Data comes from the "DDF Pooled &amp; Collaborative Funds" Sheet (Dec 1, 2026), compiled from dorisduke.org and public announcements, and covers 2008&ndash;2026. Each dot is a funder that pooled money with the Doris Duke Foundation (DDF, the vermilion dot at the centre); its size shows the funder's endowment (end-2024 figures from Wikipedia's foundation list and Inside Philanthropy, a few rounded estimates marked "approx."), and a hollow dot means no endowment figure was found. Dot colour shows the DDF program category of the funder's first shared program. Solid grey lines run from DDF to each partner and widen with the size of the programs they share; fainter lines mean no amount is available for 2008–2026 (figures that include years outside that range are left out) or DDF's share is unconfirmed. Projects are shown only for the years they overlap 2008–2026. Dashed grey lines join two partner funders that back the same program.</p>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<script>
+{
+// official DDF national program names (dorisduke.org), in site order; Cross-program is not a DDF program
+const PROGS=["Arts","Building Bridges","Child Well-being","Environment","Medical Research","Cross-program"];
+// Building Bridges shares the Arts & Culture colour
+const pc=g=>css("--p"+(g==="Building Bridges"?0:PROGS.indexOf(g)));
+const NOW=2026;
+// view limited to 2008–2026: s = size in $M for 2008–2026 only (null = no in-range figure); y0/y1 = years shown, clamped to 2008–2026 (y0 null = start not stated); dash = DDF contribution unconfirmed
+const P=[
+{n:"Artists Make Technology",g:"Arts",a:0,s:null,y0:2026,y1:NOW,f:["Mozilla","Hewlett","Ford","MacArthur"]},
+{n:"Performing arts tech grants",g:"Arts",a:0,s:null,y0:2026,y1:2026,f:["Ford"]},
+{n:"National Dance Project",g:"Arts",a:0,s:null,y0:2008,y1:2026,f:["Mellon","Aliad Fund","Barr","MetLife","NEA"]},
+{n:"National Theater Project",g:"Arts",a:0,s:null,y0:null,y1:2025,f:["Mellon"]},
+{n:"Jazz Road",g:"Arts",a:0,s:3.5,y0:2018,y1:NOW,f:["Mellon"]},
+{n:"MAP Fund",g:"Arts",a:0,s:28.6,y0:2008,y1:2024,f:["Mellon","Rockefeller","Jerome","Howard Gilman","Walder","NEA"]},
+{n:"Artist Relief",g:"Arts",a:0,s:25,y0:2020,y1:2021,f:["Mellon","Warhol","Ford","Rauschenberg","Arison Arts","Tremaine","Frankenthaler","Jerome","Joan Mitchell","Knight"]},
+{n:"Security & Rights Collaborative",g:"Building Bridges",a:0,s:null,y0:2017,y1:2017,f:["Atlantic","Open Society"]},
+{n:"Tribal Nations Conservation Pledge",g:"Environment",a:1,s:null,y0:2023,y1:NOW,f:["Native Americans in Philanthropy","Biodiversity Funders Group","Alaska Conservation Fdn","Christensen","Decolonizing Wealth","Moore"]},
+{n:"America the Beautiful Challenge",g:"Environment",a:1,s:null,dash:1,y0:2022,y1:NOW,f:["NFWF","Interior","USDA","Defense","Native Americans in Philanthropy"]},
+{n:"Landscape Catalyst Fund",g:"Environment",a:1,s:1,y0:2018,y1:NOW,f:["Hewlett"]},
+{n:"COVID-19 Fund to Retain Clinical Scientists",g:"Medical Research",a:2,s:12.1,y0:2021,y1:NOW,f:["American Heart Assn","Burroughs Wellcome","Rita Allen","Walder","Templeton"]},
+{n:"Pathways for Health Research Collective",g:"Medical Research",a:2,s:null,y0:2024,y1:NOW,f:["American Cancer Society","American Heart Assn","Burroughs Wellcome","Dana","Donaghue","Prebys","Robertson","Susan G. Komen"]},
+{n:"Opt-in for Families",g:"Child Well-being",a:2,s:null,y0:2024,y1:2026,f:["Duke Endowment","Aviv"]},
+{n:"Think of Us (Audacious)",g:"Child Well-being",a:2,s:null,y0:2023,y1:2026,f:["Audacious donors","Annie E. Casey","Hilton","Aviv"]},
+{n:"Humanity AI",g:"Cross-program",a:3,s:18,y0:2025,y1:2026,f:["Ford","MacArthur","Mellon","Omidyar","Mozilla","Packard","Lumina","Kapor","Siegel"]},
+{n:"NYC COVID-19 Response Fund",g:"Cross-program",a:3,s:110,y0:2020,y1:2020,f:["Bloomberg","Carnegie","Ford","Mellon","JPB","Robin Hood","UJA-Federation"]},
+{n:"Other COVID-19 pooled artist relief funds",g:"Arts",a:0,s:null,y0:2020,y1:2021,f:[]},
+{n:"Conservation Loan Collaborative",g:"Environment",a:1,s:0.75,y0:2024,y1:NOW,f:[]},
+{n:"New U.S. biodiversity funder collaborative",g:"Environment",a:1,s:0.25,y0:2024,y1:NOW,f:[]}];
+// dropdown rows in the Sheet's order: [P index, Initiative, Years shown (2008–2026), Amount for 2008–2026]
+const NA="Not available for 2008–2026";
+const SHEET=[
+[0,"Artists Make Technology (AMT)","2026",NA],
+[1,"Technology Infrastructure in the Performing Arts grants","2026",NA],
+[2,"National Dance Project (NDP)","2008–2026",NA],
+[3,"National Theater Project (NTP)","Through 2025 (start not stated)","Not stated"],
+[4,"Jazz Road","2018–2026","$3.5M DDF lead grant at launch"],
+[5,"MAP Fund","2008–2024","DDF $21.8M (since 2008); Mellon $6.8M (since 2010)"],
+[6,"Artist Relief","2020–2021","$25M raised; 4,682 artists received $5K grants"],
+[17,"Other COVID-19 pooled artist relief funds","2020–2021","Not stated"],
+[7,"Security & Rights Collaborative","2017","Not stated"],
+[8,"Tribal Nations Conservation Pledge & Funding Collaborative","2023–2026",NA],
+[9,"America the Beautiful Challenge","2022–2026",NA],
+[10,"Landscape Conservation Catalyst Fund","2018–2026","$1M+ initially; annual rounds (18 grants in 2025)"],
+[18,"Conservation Loan Collaborative","2024–2026","DDF $750K launch grant"],
+[19,"New U.S. biodiversity funder collaborative","2024–2026","DDF $250K development grant"],
+[11,"COVID-19 Fund to Retain Clinical Scientists","2021–2026","$12.1M awarded to 22 medical schools"],
+[12,"Pathways for Health Research Collective (Collective to Strengthen Pathways for Health Research)","2024–2026","Not stated"],
+[13,"Opt-in for Families (Opportunities for Prevention & Transformation)","2024–2026",NA],
+[14,"Think of Us – The Audacious Project","2023–2026",NA],
+[15,"Humanity AI","2025–2026","$18M+ in pooled grants awarded (May 2026)"],
+[16,"NYC COVID-19 Response & Impact Fund","2020","$110M+ ($73M grants, $37M zero-interest loans)"]].filter(r=>{const p=P[r[0]];return !(p.y1<2008||(p.y0!=null&&p.y0>2026))});
+// endowment in $B: [value, basis]
+const W24="Dec 2024",AP="approx.";
+const E={DDF:[2.2,"end of 2024"],Ford:[13.7,W24],Mellon:[6.2,W24],MacArthur:[6,W24],Hewlett:[13.3,W24],Packard:[6.3,W24],Moore:[9.5,W24],Bloomberg:[4.2,W24],Hilton:[5.9,W24],"Duke Endowment":[3.4,W24],Carnegie:[4.1,W24],Rockefeller:[6.3,W24],"Open Society":[19.6,W24],"Annie E. Casey":[3.9,AP],Knight:[2.6,AP],Templeton:[3.6,AP],Barr:[2.3,AP],Lumina:[1.5,AP],"Burroughs Wellcome":[1.3,AP]};
+
+const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const progSel=document.getElementById("prog"),yearSel=document.getElementById("year");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+progSel.innerHTML=`<option value="">All</option>`+SHEET.map(([i,name,ys,sz])=>`<option value="${i}">${esc(`${name} (${P[i].g==='Cross-program'?'Foundation-wide':P[i].g}, Years shown ${ys}, ${sz})`)}</option>`).join("");
+let yearMode=false,timer=null;
+const playBtn=document.getElementById("play"),allBtn=document.getElementById("allYrs"),yrOut=document.getElementById("yrOut"),tl=document.getElementById("tl");
+function showYear(){yrOut.textContent=yearMode?yearSel.value:"All years";allBtn.setAttribute("aria-pressed",!yearMode)}
+function stop(){clearInterval(timer);timer=null;playBtn.textContent="▶";playBtn.setAttribute("aria-label","Play timeline")}
+function play(){if(timer){stop();return}if(!yearMode||+yearSel.value>=+yearSel.max)yearSel.value=yearSel.min;yearMode=true;showYear();build();playBtn.textContent="❚❚";playBtn.setAttribute("aria-label","Pause timeline");timer=setInterval(()=>{const v=+yearSel.value+1;if(v>+yearSel.max){stop();return}yearSel.value=v;showYear();build()},900)}
+playBtn.onclick=play;
+yearSel.oninput=()=>{stop();yearMode=true;showYear();build()};
+allBtn.onclick=()=>{stop();yearMode=false;yearSel.value=yearSel.max;showYear();build()};
+
+
+const svg=d3.select("#svg"),fig=document.getElementById("fig"),tip=document.getElementById("tip");
+const world=svg.append("g"),gH=world.append("g"),gL=world.append("g"),gN=world.append("g");
+let zt=d3.zoomIdentity;
+let lastK=1;
+const zoom=d3.zoom().scaleExtent([.4,4]).on("zoom",e=>{zt=e.transform;world.attr("transform",zt);if(!tip.hidden)tip.hidden=true;if(zt.k!==lastK){lastK=zt.k;labelScale()}}).on("end",()=>{declutter();paint()});
+// labels keep a constant 13px on screen at any zoom
+function labelScale(){if(!node)return;const k=zt.k;node.select("text").style("font-size",13/k+"px").style("stroke-width",4/k+"px").attr("dy",d=>d.ddf?5/k:-r(d)-5/k)}
+// greedy label placement: show as many names as fit without overlapping labels or other dots
+function declutter(){if(!node)return;const k=zt.k,boxes=[],dots=N.map(d=>[zt.applyX(d.x),zt.applyY(d.y),r(d)*k]);
+ const pri=d=>(d.ddf?1e6:0)+d.p.length*1000+(E[d.id]?E[d.id][0]:0);
+ N.forEach(d=>d._lab=false);
+ N.slice().sort((a,b)=>pri(b)-pri(a)).forEach(d=>{if(d.ddf){d._lab=true;return}const cx=zt.applyX(d.x),cy=zt.applyY(d.y),w=d.id.length*7+6,h=15,x0=cx-w/2,y1=cy-r(d)*k-3,y0=y1-h;
+  if(x0<0||x0+w>fig.clientWidth||y0<0)return;
+  if(boxes.some(b=>x0<b[2]&&x0+w>b[0]&&y0<b[3]&&y1>b[1]))return;
+  if(dots.some(([x,y,rr])=>{const nx=Math.max(x0,Math.min(x,x0+w)),ny=Math.max(y0,Math.min(y,y1));return(nx-x)**2+(ny-y)**2<(rr+1)**2}))return;
+  boxes.push([x0,y0,x0+w,y1]);d._lab=true})}
+svg.call(zoom).on("dblclick.zoom",null);
+document.getElementById("zin").onclick=()=>svg.transition().duration(250).call(zoom.scaleBy,1.4);
+document.getElementById("zout").onclick=()=>svg.transition().duration(250).call(zoom.scaleBy,1/1.4);
+document.getElementById("zreset").onclick=()=>{clearTimeout(hideT);hover=null;tip.hidden=true;N.forEach(d=>{if(!d.ddf){d.fx=null;d.fy=null}});svg.transition().duration(300).call(zoom.transform,d3.zoomIdentity);if(!panel.hidden)closePanel();else{pick=null;paint();sim.alpha(.5).restart()}};
+const wScale=w=>.6+1.8*Math.log10(1+w)/Math.log10(1001);
+const rB=b=>4+Math.sqrt(b)*4.8;
+const r=d=>{const e=E[d.id];return d.ddf?Math.max(18,rB(e[0])):e?rB(e[0]):5};
+// legend drawn with the graph's own scales
+{const ln=(w,o,dash)=>`<svg width="40" height="12" aria-hidden="true"><line x1="2" y1="6" x2="38" y2="6" stroke-linecap="round" style="stroke:var(--edge);stroke-width:${w};opacity:${o}" ${dash?'stroke-dasharray="3 3"':""}/></svg>`;
+ const ci=(rr,hollow)=>`<svg width="${2*rr+4}" height="${2*rr+4}" aria-hidden="true"><circle cx="${rr+2}" cy="${rr+2}" r="${rr}" style="${hollow?"fill:var(--bg);stroke:var(--muted);stroke-width:1.5":"fill:var(--muted);stroke:var(--bg);stroke-width:2"}"/></svg>`;
+ const it=(sym,t)=>`<span class="lgi">${sym}<span>${t}</span></span>`;
+ document.getElementById("lg").innerHTML=
+ `<div class="lgrow">${[[3,"$3M"],[30,"$30M"],[300,"$300M"]].map(([v,t])=>it(ln(wScale(v),1),t)).join("")}${it(ln(wScale(30),.5),"No amount for 2008–2026")}${it(ln(.7,.85,1),"Co-funder link")}<span class="sep" aria-hidden="true"></span>${[[.1,"$100M"],[1,"$1B"],[10,"$10B"]].map(([v,t])=>it(ci(rB(v)),t)).join("")}${it(ci(5,1),"Endowment not found")}</div>`;
+ document.getElementById("keys").innerHTML=`${PROGS.map((n,i)=>n==="Building Bridges"?"":it(`<i class="dot" style="width:12px;height:12px;background:var(--p${i})"></i>`,n==="Arts"?"Arts &amp; Building Bridges":n)).join("")}${it(`<i class="dot" style="width:12px;height:12px;background:var(--ddf)"></i>`,"Doris Duke Foundation (centre)")}`}
+let Wd=fig.clientWidth,Hd=fig.clientHeight;
+const pos=new Map();
+let N=[],L=[],AP_=[],hover=null,nodes=new Map();
+
+const sim=d3.forceSimulation().force("charge",d3.forceManyBody().strength(-90)).force("collide",d3.forceCollide(d=>r(d)+6)).on("tick",tick).on("end",()=>{declutter();paint()});
+function anchor(i){const k=AP_.indexOf(i),n=AP_.length,a=-Math.PI/2+2*Math.PI*k/Math.max(n,1),R=n<2?Math.min(Wd,Hd)*.22:Math.min(Wd,Hd)*.36;return[Wd/2+R*Math.cos(a),Hd/2+R*Math.sin(a)]}
+
+function build(){
+ const sel=progSel.value===""?null:+progSel.value;
+ tl.setAttribute("aria-disabled",sel!=null);if(sel!=null)stop();
+ const y=sel!=null||!yearMode?null:+yearSel.value;
+ AP_=sel!=null?[sel]:P.map((p,i)=>i).filter(i=>{const p=P[i];if(!p.f.length||!SH.has(i))return false;if(y&&((p.y0!=null&&y<p.y0)||y>p.y1))return false;return true});
+ nodes=new Map([["DDF",{id:"DDF",ddf:1,p:[]}]]);
+ AP_.forEach(i=>P[i].f.forEach(f=>{if(!nodes.has(f))nodes.set(f,{id:f,p:[],home:i});nodes.get(f).p.push(i)}));
+ N=[...nodes.values()];N.forEach(d=>{const o=pos.get(d.id);if(o){d.x=o.x;d.y=o.y;d.vx=o.vx;d.vy=o.vy}});
+ const spokes=N.filter(d=>!d.ddf).map(d=>{const known=d.p.map(i=>P[i]).filter(p=>p.s!=null&&!p.dash);return{source:"DDF",target:d.id,w:known.reduce((t,p)=>t+p.s,0),dash:!known.length,ddf:1}});
+ const pairs=new Map();
+ AP_.forEach(i=>{const f=P[i].f;for(let a=0;a<f.length;a++)for(let b=a+1;b<f.length;b++){const k=[f[a],f[b]].sort().join("|");if(!pairs.has(k))pairs.set(k,{source:f[a],target:f[b],n:0});pairs.get(k).n++}});
+ L=[...spokes,...pairs.values()];
+ const emp=document.getElementById("empty");
+ emp.hidden=AP_.length>0&&N.length>1;
+ emp.textContent=AP_.length?"The Sheet names no partner funders for this initiative yet.":"No shared programs match these filters.";
+ const lt=stack.length?stack[0].t:"";
+ document.getElementById("count").innerHTML=`<button type="button" class="lbtn" data-v="progs" aria-pressed="${!panel.hidden&&lt==="progs"}">Grant Programs <b>${AP_.length}</b></button><button type="button" class="lbtn" data-v="funders" aria-pressed="${!panel.hidden&&lt==="funders"}">Funders <b>${N.length-1}</b></button>`;
+ hull=gH.selectAll("path").data([]).join("path").attr("stroke-linejoin","round").attr("stroke-width",26);
+ link=gL.selectAll("line").data(L,d=>(d.source.id||d.source)+"|"+(d.target.id||d.target)).join("line").attr("stroke-linecap","round");
+ node=gN.selectAll("g").data(AP_.length?N:[],d=>d.id).join(en=>{const e=en.append("g").style("cursor","grab");e.append("circle");e.append("text").attr("text-anchor","middle");return e});
+ node.select("circle").attr("r",r).attr("stroke-width",d=>E[d.id]?2:1.5);
+ node.select("text").text(d=>d.ddf?"DDF":d.id).style("font-weight",d=>d.ddf?600:400);labelScale();
+ node.on("pointerenter",enter).on("pointerleave",leave).on("click",(e,d)=>show({t:"funder",id:d.id})).call(drag);
+ sim.nodes(N)
+  .force("link",d3.forceLink(L).id(d=>d.id).distance(d=>d.ddf?Math.min(Wd,Hd)*(AP_.length<2?.2:.34):46).strength(d=>d.ddf?.06:.035))
+  .force("x",d3.forceX(d=>d.ddf?Wd/2:anchor(d.home)[0]).strength(d=>d.ddf?1:.18))
+  .force("y",d3.forceY(d=>d.ddf?Hd/2:anchor(d.home)[1]).strength(d=>d.ddf?1:.18));
+ sim.alpha(.8).restart();paint();
+ if(!panel.hidden&&stack.length&&/^(funders|progs)$/.test(stack[stack.length-1].t))render();
+}
+let hull,link,node;
+function hullPath(p){const pts=p.f.map(f=>{const n=nodes.get(f);return[n.x,n.y]});if(pts.length===1)pts.push([pts[0][0]+.1,pts[0][1]]);if(pts.length===2)pts.push([pts[0][0],pts[0][1]+.1]);const h=d3.polygonHull(pts)||pts;return"M"+h.join("L")+"Z"}
+let tc=0;
+function tick(){if(!node)return;if(++tc%25===0){declutter();paint()}N.forEach(d=>{d.x=Math.max(24,Math.min(Wd-24,d.x));d.y=Math.max(24,Math.min(Hd-24,d.y));pos.set(d.id,d)});hull.attr("d",hullPath);link.attr("x1",d=>d.source.x).attr("y1",d=>d.source.y).attr("x2",d=>d.target.x).attr("y2",d=>d.target.y);node.attr("transform",d=>`translate(${d.x},${d.y})`)}
+
+function paint(){
+ if(!node)return;
+ const showCo=document.getElementById("co").checked;
+ const hv=hover||(pick&&nodes.get(pick.id))||null,hover0=hover;hover=hv;
+ const prog=!hover&&hiProg!=null&&AP_.includes(hiProg)?P[hiProg]:null;
+ const nb=prog?new Set(["DDF",...prog.f]):hover?new Set([hover.id,...L.filter(e=>e.source.id===hover.id||e.target.id===hover.id).map(e=>e.source.id===hover.id?e.target.id:e.source.id)]):null;
+ hull.attr("fill",p=>pc(p.g)).attr("stroke",p=>pc(p.g)).attr("opacity",p=>prog?(p===prog?.18:.02):(hover&&!hover.ddf&&!hover.p.includes(P.indexOf(p)))?.03:.1);
+ link.attr("stroke",css("--edge")).attr("stroke-width",d=>d.ddf?wScale(d.w):.7)
+  .attr("stroke-dasharray",d=>d.ddf?null:"3 3").attr("display",d=>!d.ddf&&!showCo?"none":null)
+  .attr("opacity",d=>{const base=d.ddf?(d.dash?.5:1):.85;if(prog)return nb.has(d.source.id)&&nb.has(d.target.id)?1:.08;if(!hover)return base;return(d.source.id===hover.id||d.target.id===hover.id)?1:.08});
+ node.select("circle").attr("fill",d=>d.ddf?css("--ddf"):E[d.id]?pc(P[d.home].g):css("--bg"))
+  .attr("stroke",d=>d.ddf||E[d.id]?css("--bg"):pc(P[d.home].g)).attr("opacity",d=>nb&&!nb.has(d.id)?.2:1);
+ node.select("text").attr("display",d=>d.ddf||d._lab||(nb&&nb.has(d.id))||AP_.length<=2?null:"none").attr("opacity",d=>nb&&!nb.has(d.id)?.25:1);
+ hover=hover0;
+}
+const fmt=s=>s==null?"size not stated":s>=1000?"$1B goal":"$"+s+"M";
+const yr=p=>p.y0==null?`to ${p.y1}`:p.y0===p.y1?`${p.y0}`:`${p.y0}–${p.y1===NOW?"":p.y1}`;
+// full names and official websites (homepages), where known
+const INFO={DDF:["Doris Duke Foundation","dorisduke.org"],Ford:["Ford Foundation","fordfoundation.org"],Mellon:["Mellon Foundation","mellon.org"],MacArthur:["John D. and Catherine T. MacArthur Foundation","macfound.org"],Hewlett:["William and Flora Hewlett Foundation","hewlett.org"],Packard:["David and Lucile Packard Foundation","packard.org"],Moore:["Gordon and Betty Moore Foundation","moore.org"],Bloomberg:["Bloomberg Philanthropies","bloomberg.org"],Hilton:["Conrad N. Hilton Foundation","hiltonfoundation.org"],"Duke Endowment":["The Duke Endowment","dukeendowment.org"],Carnegie:["Carnegie Corporation of New York","carnegie.org"],Rockefeller:["The Rockefeller Foundation","rockefellerfoundation.org"],"Open Society":["Open Society Foundations","opensocietyfoundations.org"],"Annie E. Casey":["Annie E. Casey Foundation","aecf.org"],Knight:["John S. and James L. Knight Foundation","knightfoundation.org"],Templeton:["John Templeton Foundation","templeton.org"],Barr:["Barr Foundation","barrfoundation.org"],Lumina:["Lumina Foundation","luminafoundation.org"],"Burroughs Wellcome":["Burroughs Wellcome Fund","bwfund.org"],Mozilla:["Mozilla Foundation","foundation.mozilla.org"],Omidyar:["Omidyar Network","omidyar.com"],Kapor:["Kapor Foundation","kaporfoundation.org"],Siegel:["Siegel Family Endowment","siegelendowment.org"],Warhol:["Andy Warhol Foundation for the Visual Arts","warholfoundation.org"],Rauschenberg:["Robert Rauschenberg Foundation","rauschenbergfoundation.org"],"Joan Mitchell":["Joan Mitchell Foundation","joanmitchellfoundation.org"],Frankenthaler:["Helen Frankenthaler Foundation","frankenthalerfoundation.org"],Jerome:["Jerome Foundation","jeromefdn.org"],Walder:["Walder Foundation","walderfoundation.org"],"Rita Allen":["Rita Allen Foundation","ritaallen.org"],"American Heart Assn":["American Heart Association","heart.org"],"American Cancer Society":["American Cancer Society","cancer.org"],Dana:["Dana Foundation","dana.org"],"Susan G. Komen":["Susan G. Komen","komen.org"],"Native Americans in Philanthropy":["Native Americans in Philanthropy","nativephilanthropy.org"],"Biodiversity Funders Group":["Biodiversity Funders Group","biodiversityfunders.org"],Christensen:["The Christensen Fund","christensenfund.org"],NFWF:["National Fish and Wildlife Foundation","nfwf.org"],Interior:["U.S. Department of the Interior","doi.gov"],USDA:["U.S. Department of Agriculture","usda.gov"],Defense:["U.S. Department of Defense","defense.gov"],NEA:["National Endowment for the Arts","arts.gov"],"Robin Hood":["Robin Hood","robinhood.org"],"UJA-Federation":["UJA-Federation of New York","ujafedny.org"],JPB:["JPB Foundation","jpbfoundation.org"],Atlantic:["The Atlantic Philanthropies","atlanticphilanthropies.org"],"Audacious donors":["The Audacious Project (donor pool)","audaciousproject.org"]};
+const FP=new Map();P.forEach((p,i)=>p.f.forEach(f=>{if(!FP.has(f))FP.set(f,[]);FP.get(f).push(i)}));
+const SH=new Map(SHEET.map(r=>[r[0],r]));
+const full=id=>(INFO[id]||[id])[0];
+const progsOf=d=>d.ddf?AP_.slice():FP.get(d.id)||[];
+const dotH=g=>`<i class="dot" style="background:${pc(g)}"></i>`;
+const gl=g=>g==="Cross-program"?"Foundation-wide":g;
+const panel=document.getElementById("panel");
+let hideT=null,pick=null;
+function enter(e,d){clearTimeout(hideT);hover=d;paint();const ps=progsOf(d);
+ const en=E[d.id];
+ tip.innerHTML=`<div class="th"><b></b><button type="button" class="more">Click for more info</button></div><div class="meta">${en?`Endowment $${en[0]}B · `:""}${d.ddf?`${ps.length} grant programs shown`:`${ps.length} shared grant program${ps.length===1?"":"s"}`}</div><ul>${ps.slice(0,8).map(i=>`<li>${dotH(P[i].g)}<span>${esc(SH.get(i)[1])}</span></li>`).join("")}${ps.length>8?`<li class="m">+${ps.length-8} more</li>`:""}</ul>`;
+ tip.querySelector("b").textContent=full(d.id);tip.querySelector(".more").onclick=()=>show({t:"funder",id:d.id});
+ tip.hidden=false;place(d)}
+function leave(){clearTimeout(hideT);hideT=setTimeout(()=>{tip.hidden=true;hover=null;paint()},300)}
+tip.onpointerenter=()=>clearTimeout(hideT);tip.onpointerleave=leave;
+function place(d){const fw=fig.clientWidth,fh=fig.clientHeight,tw=tip.offsetWidth,th=tip.offsetHeight,rr=r(d)*zt.k+8,cx=zt.applyX(d.x),cy=zt.applyY(d.y);let x=cx+rr,y=cy-th/2;if(x+tw>fw-8)x=cx-rr-tw;x=Math.max(8,Math.min(fw-tw-8,x));y=Math.max(8,Math.min(fh-th-8,y));tip.style.left=x+"px";tip.style.top=y+"px"}
+let stack=[],hiProg=null,listQ="";
+function show(v,push){if(push)stack.push(v);else stack=[v];if(!push)listQ="";render()}
+function goBack(){stack.pop();render()}
+const cntRow=(n)=>`${n} program${n===1?"":"s"}`;
+function funderRows(q){const s=q.trim().toLowerCase();return N.filter(d=>!d.ddf).filter(d=>!s||full(d.id).toLowerCase().includes(s)||d.id.toLowerCase().includes(s)).sort((a,b)=>b.p.length-a.p.length||full(a.id).localeCompare(full(b.id))).map(d=>`<li><button type="button" class="row" data-f="${esc(d.id)}">${dotH(P[d.home].g)}<span class="nm">${esc(full(d.id))}</span><span class="n">${cntRow(d.p.length)}</span></button></li>`).join("")||`<li class="m" style="padding:10px 4px">No funders match.</li>`}
+function render(){const v=stack[stack.length-1];if(!v){closePanel();return}
+ clearTimeout(hideT);tip.hidden=true;hover=null;pick=null;hiProg=null;
+ let h=`<button type="button" class="x" aria-label="Close">×</button>${stack.length>1?`<button type="button" class="back">← Back</button>`:""}`;
+ if(v.t==="funders"){const n=N.length-1;h+=`<h2>Funders</h2><p class="lede">${n} in the current view, by number of grant programs shared with DDF.</p><input type="search" id="fq" placeholder="Search funders" aria-label="Search funders"><ul class="rows" id="fl">${funderRows(listQ)}</ul>`}
+ else if(v.t==="progs"){const ps=AP_.slice().sort((a,b)=>SH.get(a)[1].localeCompare(SH.get(b)[1]));h+=`<h2>Grant programs</h2><p class="lede">${ps.length} in the current view, A–Z.</p><ul class="rows">${ps.map(i=>{const s=SH.get(i);return`<li><button type="button" class="row" data-p="${i}">${dotH(P[i].g)}<span class="nm">${esc(s[1])}<span class="sub">${esc(gl(P[i].g))} · Years shown ${esc(s[2])} · ${esc(s[3])}</span></span></button></li>`}).join("")||`<li class="m" style="padding:10px 4px">No programs in this view.</li>`}</ul>`}
+ else if(v.t==="prog"){const i=v.i,s=SH.get(i),fs=P[i].f.slice().sort((a,b)=>full(a).localeCompare(full(b)));hiProg=i;h+=`<h2></h2><dl><dt>Category</dt><dd>${esc(gl(P[i].g))}</dd><dt>Years shown</dt><dd>${esc(s[2])}</dd><dt>Amount</dt><dd>${esc(s[3])}</dd></dl><h3>Funders (${fs.length+1})</h3><ul class="rows">${["DDF",...fs].map(f=>`<li><button type="button" class="row" data-f="${esc(f)}">${f==="DDF"?`<i class="dot" style="background:${css("--ddf")}"></i>`:dotH(P[i].g)}<span class="nm">${esc(full(f))}</span><span class="n">${E[f]?"$"+E[f][0]+"B":""}</span></button></li>`).join("")}</ul>${fs.length?"":`<p class="m">The Sheet names no partner funders for this initiative yet.</p>`}`;}
+ else h+=funderView(v.id);
+ panel.innerHTML=h;
+ document.querySelectorAll(".lbtn").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===stack[0].t));
+ if(v.t==="prog")panel.querySelector("h2").textContent=SH.get(v.i)[1];
+ if(v.t==="funder")panel.querySelector("h2").textContent=full(v.id);
+ panel.querySelector(".x").onclick=closePanel;const bk=panel.querySelector(".back");if(bk)bk.onclick=goBack;
+ const fq=panel.querySelector("#fq");if(fq){fq.value=listQ;fq.oninput=()=>{listQ=fq.value;panel.querySelector("#fl").innerHTML=funderRows(listQ)}}
+ const was=panel.hidden;panel.hidden=false;if(was)relayout();else paint()}
+panel.addEventListener("click",e=>{const b=e.target.closest(".row");if(!b)return;if(b.dataset.f)show({t:"funder",id:b.dataset.f},true);else if(b.dataset.p)show({t:"prog",i:+b.dataset.p},true)});
+document.getElementById("count").addEventListener("click",e=>{const b=e.target.closest(".lbtn");if(b)show({t:b.dataset.v})});
+function funderView(id){const d=nodes.get(id)||{id,ddf:id==="DDF",p:[]};pick=d;const en=E[id],inf=INFO[id],ps=progsOf(d);
+ return `<h2></h2><dl><dt>Endowment</dt><dd>${en?`$${en[0]}B <span class="m">(${esc(en[1])})</span>`:`<span class="m">Not available</span>`}</dd><dt>Website</dt><dd>${inf?`<a href="https://${inf[1]}" target="_blank" rel="noopener">${inf[1]}</a>`:`<span class="m">Not available</span>`}</dd></dl><h3>${d.ddf?"Grant programs shown":"Shared grant programs with DDF"} (${ps.length})</h3><ul>${ps.map(i=>{const s=SH.get(i);return`<li><div class="t">${dotH(P[i].g)}<span>${esc(s[1])}</span></div><div class="k"><span class="m">Program</span><span>${esc(gl(P[i].g))}</span><span class="m">Years shown</span><span>${esc(s[2])}</span><span class="m">Amount</span><span>${esc(s[3])}</span></div></li>`}).join("")}</ul>`}
+function closePanel(){pick=null;hiProg=null;stack=[];panel.hidden=true;relayout()}
+function relayout(){Wd=!panel.hidden&&fig.clientWidth>700?fig.clientWidth-340:fig.clientWidth;Hd=fig.clientHeight;build()}
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden)closePanel()});
+const drag=d3.drag().clickDistance(4).on("start",(e,d)=>{if(!e.active)sim.alphaTarget(.2).restart();d.fx=d.x;d.fy=d.y}).on("drag",(e,d)=>{d.fx=e.x;d.fy=e.y}).on("end",(e,d)=>{if(!e.active)sim.alphaTarget(0);if(!d.ddf){d.fx=null;d.fy=null}});
+progSel.onchange=build;
+{const ab=document.getElementById("abtn"),at=document.getElementById("aboutTxt");ab.onclick=()=>{const o=ab.getAttribute("aria-expanded")!=="true";ab.setAttribute("aria-expanded",o);at.hidden=!o}}document.getElementById("co").onchange=paint;
+const ro=new ResizeObserver(relayout);
+ro.observe(fig);
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",paint);
+new MutationObserver(paint).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+}
+</script>
+
+</body>
+</html>
