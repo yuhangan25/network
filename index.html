@@ -108,6 +108,9 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-size:13px;fil
 .arr{display:inline-block;transition:transform .2s}
 .abtn[aria-expanded=true] .arr{transform:rotate(90deg)}
 #aboutTxt{margin:12px 0 0;max-width:75ch;font-size:14px;color:var(--muted)}
+.howlink{margin:14px 0 0;font-size:14px}
+.howlink a{color:var(--ink);text-underline-offset:3px}
+.howlink a:hover{color:var(--ddf)}
 @media(max-width:720px){.toggle{margin-left:0}}
 </style>
 <style>[hidden]{display:none!important}</style>
@@ -135,6 +138,7 @@ svg text{paint-order:stroke;stroke:var(--bg);stroke-width:4px;font-size:13px;fil
 <div class="band about">
   <button type="button" class="abtn" id="abtn" aria-expanded="false" aria-controls="aboutTxt"><span class="arr" aria-hidden="true">&#9656;</span> About this data</button>
   <p id="aboutTxt" hidden>Data comes from the "DDF Pooled &amp; Collaborative Funds" Sheet (Dec 1, 2026), compiled from dorisduke.org and public announcements, and covers 2008&ndash;2026. Each dot is a funder that pooled money with the Doris Duke Foundation (DDF, the vermilion dot at the centre); its size shows the funder's endowment (end-2024 figures from Wikipedia's foundation list and Inside Philanthropy, a few rounded estimates marked "approx."), and a hollow dot means no endowment figure was found. Dot colour shows the DDF program category of the funder's first shared program. Solid grey lines run from DDF to each partner and widen with the size of the programs they share; fainter lines mean no amount is available for 2008–2026 (figures that include years outside that range are left out) or DDF's share is unconfirmed. Projects are shown only for the years they overlap 2008–2026. Dashed grey lines join two partner funders that back the same program.</p>
+  <p class="howlink"><a href="transcript.html">How Claude built this network visualization?</a></p>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
